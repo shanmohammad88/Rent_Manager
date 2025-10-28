@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Windows.Forms;
 using RentalManager.Services;
 using RentalManager.Models;
@@ -9,6 +10,8 @@ namespace RentalManager.UI
     {
         private readonly TenantService _service;
         private readonly BuildingService _buildingService;
+        private readonly UnitService _unitService;
+        private bool _isUpdatingUnits;
 
         private Label lblTitle;
         private Label lblTenantName;
@@ -28,7 +31,8 @@ namespace RentalManager.UI
             InitializeComponent();
             _service = new TenantService();
             _buildingService = new BuildingService();
-            LoadVacantUnits();
+            _unitService = new UnitService();
+            RefreshVacantUnits(autoSelectFirst: true);
             RefreshGrid();
         }
 
@@ -114,11 +118,15 @@ namespace RentalManager.UI
             // 
             // cmbUnits
             // 
-            cmbUnits.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbUnits.DropDownStyle = ComboBoxStyle.DropDown;
+            cmbUnits.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+            cmbUnits.AutoCompleteSource = AutoCompleteSource.ListItems;
             cmbUnits.Location = new Point(430, 66);
             cmbUnits.Name = "cmbUnits";
             cmbUnits.Size = new Size(180, 23);
             cmbUnits.TabIndex = 8;
+            cmbUnits.TextUpdate += CmbUnits_TextUpdate;
+            cmbUnits.Leave += CmbUnits_Leave;
             // 
             // btnAddTenant
             // 
@@ -174,18 +182,90 @@ namespace RentalManager.UI
             PerformLayout();
         }
 
-        private void LoadVacantUnits()
+        private void RefreshVacantUnits(string? term = null, bool autoSelectFirst = false, bool preserveText = false)
         {
-            cmbUnits.Items.Clear();
-            var list = _service.GetVacantUnits();
+            if (_isUpdatingUnits)
+                return;
 
-            foreach (var u in list)
+            var lookup = _unitService.SearchVacantUnits(term, 50).ToList();
+            var previousSelection = (cmbUnits.SelectedItem as ComboBoxItem)?.Id;
+            var textToRestore = preserveText ? cmbUnits.Text : null;
+
+            _isUpdatingUnits = true;
+            cmbUnits.BeginUpdate();
+            cmbUnits.Items.Clear();
+            foreach (var unit in lookup)
             {
-                cmbUnits.Items.Add(new ComboBoxItem((int)u.Id, (string)u.UnitNumber));
+                cmbUnits.Items.Add(new ComboBoxItem(unit.Id, unit.Name));
+            }
+            cmbUnits.EndUpdate();
+
+            ComboBoxItem? selectedItem = null;
+            if (previousSelection.HasValue)
+            {
+                selectedItem = cmbUnits.Items.Cast<ComboBoxItem>()
+                    .FirstOrDefault(i => i.Id == previousSelection.Value);
             }
 
-            if (cmbUnits.Items.Count > 0)
+            if (selectedItem != null)
+            {
+                cmbUnits.SelectedItem = selectedItem;
+            }
+            else if (autoSelectFirst && cmbUnits.Items.Count > 0)
+            {
                 cmbUnits.SelectedIndex = 0;
+            }
+            else
+            {
+                cmbUnits.SelectedItem = null;
+            }
+
+            if (textToRestore != null)
+            {
+                cmbUnits.Text = textToRestore;
+                cmbUnits.SelectionStart = textToRestore.Length;
+                cmbUnits.SelectionLength = 0;
+            }
+
+            _isUpdatingUnits = false;
+
+            if (!string.IsNullOrWhiteSpace(term) && lookup.Count > 0)
+            {
+                cmbUnits.DroppedDown = true;
+            }
+        }
+
+        private void CmbUnits_TextUpdate(object sender, EventArgs e)
+        {
+            if (_isUpdatingUnits)
+                return;
+
+            var typed = cmbUnits.Text.Trim();
+            if (typed.Length < 1)
+            {
+                cmbUnits.DroppedDown = false;
+                return;
+            }
+
+            RefreshVacantUnits(typed, autoSelectFirst: false, preserveText: true);
+        }
+
+        private void CmbUnits_Leave(object sender, EventArgs e)
+        {
+            if (cmbUnits.SelectedItem != null || string.IsNullOrWhiteSpace(cmbUnits.Text))
+                return;
+
+            var match = cmbUnits.Items.Cast<ComboBoxItem>()
+                .FirstOrDefault(i => string.Equals(i.Name, cmbUnits.Text, StringComparison.OrdinalIgnoreCase));
+
+            if (match != null)
+            {
+                cmbUnits.SelectedItem = match;
+            }
+            else
+            {
+                cmbUnits.SelectedItem = null;
+            }
         }
 
         private void RefreshGrid()
@@ -214,7 +294,7 @@ namespace RentalManager.UI
             _service.Add(t);
 
             RefreshGrid();
-            LoadVacantUnits();
+            RefreshVacantUnits(autoSelectFirst: true);
 
             txtTenantName.Clear();
             txtMobile.Clear();
@@ -235,7 +315,7 @@ namespace RentalManager.UI
             {
                 _service.Delete(id);
                 RefreshGrid();
-                LoadVacantUnits();
+                RefreshVacantUnits(autoSelectFirst: true);
             }
         }
 

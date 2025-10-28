@@ -25,7 +25,7 @@ namespace RentalManager.Services
             using var conn = GetConn();
             conn.Open();
             return conn.Query(@"
-                SELECT 
+                SELECT
                     t.Id, 
                     t.Name, 
                     t.Mobile, 
@@ -37,6 +37,28 @@ namespace RentalManager.Services
                 LEFT JOIN Units u ON t.UnitId = u.Id
                 LEFT JOIN Buildings b ON u.BuildingId = b.Id
                 ORDER BY t.Id DESC;");
+        }
+
+        public IEnumerable<LookupItem> SearchTenants(string? term = null, int maxResults = 50)
+        {
+            using var conn = GetConn();
+            conn.Open();
+
+            term = string.IsNullOrWhiteSpace(term) ? null : term.Trim();
+
+            return conn.Query<LookupItem>(@"
+                SELECT TOP (@max)
+                    Id,
+                    Name
+                FROM Tenants
+                WHERE (@term IS NULL OR Name LIKE @pattern)
+                ORDER BY Name ASC;",
+                new
+                {
+                    max = maxResults,
+                    term,
+                    pattern = term is null ? null : term + "%"
+                });
         }
 
         public void Add(Tenant tenant)
