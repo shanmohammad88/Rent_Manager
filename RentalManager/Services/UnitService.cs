@@ -59,5 +59,28 @@ namespace RentalManager.Services
             cn.Open();
             return cn.Query("SELECT Id, UnitNumber, BuildingId FROM Units WHERE Status = 'Vacant' ORDER BY Id DESC;");
         }
+
+        public IEnumerable<LookupItem> SearchVacantUnits(string? term = null, int maxResults = 50)
+        {
+            using var cn = GetConn();
+            cn.Open();
+
+            term = string.IsNullOrWhiteSpace(term) ? null : term.Trim();
+
+            return cn.Query<LookupItem>(@"
+                SELECT TOP (@max)
+                    Id,
+                    UnitNumber AS Name
+                FROM Units
+                WHERE Status = 'Vacant'
+                    AND (@term IS NULL OR UnitNumber LIKE @pattern)
+                ORDER BY UnitNumber ASC;",
+                new
+                {
+                    max = maxResults,
+                    term,
+                    pattern = term is null ? null : term + "%"
+                });
+        }
     }
 }
