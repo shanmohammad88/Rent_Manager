@@ -112,6 +112,46 @@ public static class RentalEndpoints
                 new { receipt.Id, receipt.ReceiptNumber, receipt.Amount, allocatedAmount = input.Amount - remaining, unallocatedAdvance = remaining });
         }).RequireAuthorization(p => p.RequireRole("Administrator", "Manager"));
 
+        group.MapPost("/generate-monthly-charges", async (MonthlyChargeGenerationInput input,
+            RentManagerDbContext db, CancellationToken ct) =>
+        {
+            if (input.Year is < 2000 or > 2100 || input.Month is < 1 or > 12)
+                return Results.BadRequest(new { message = "Provide a valid billing year and month." });
+            var periodStart = new DateOnly(input.Year, input.Month, 1);
+            var periodEnd = periodStart.AddMonths(1).AddDays(-1);
+            await using var transaction = await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable, ct);
+            var contracts = await db.RentalContracts.Where(x => x.Status == "Active" &&
+                x.StartDate <= periodEnd && x.EndDate >= periodStart).ToListAsync(ct);
+            var created = new List<object>();
+            foreach (var contract in contracts)
+            {
+                var periodKey = $"{input.Year:D4}-{input.Month:D2}";
+                var exists = await db.RentCharges.AnyAsync(x => x.ContractId == contract.Id &&
+                    x.BillingPeriod == periodKey, ct);
+                if (exists) continue;
+                var daysInMonth = DateTime.DaysInMonth(input.Year, input.Month);
+                var dueDay = Math.Min(contract.RentDueDay, daysInMonth);
+                var charge = new RentCharge
+                {
+                    ContractId = contract.Id,
+                    ChargeNumber = $"MR-{contract.Id.ToString("N")[..12]}-{input.Year:D4}{input.Month:D2}",
+                    BillingPeriod = periodKey,
+                    ChargeDate = periodStart,
+                    DueDate = new DateOnly(input.Year, input.Month, dueDay),
+                    Description = $"Monthly rent - {periodKey}",
+                    Amount = contract.MonthlyRent,
+                    Status = "Unpaid"
+                };
+                db.RentCharges.Add(charge);
+                created.Add(new { contract.Id, contract.ContractNumber, charge.ChargeNumber, charge.Amount });
+            }
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+            return Results.Ok(new { period = $"{input.Year:D4}-{input.Month:D2}",
+                contractsChecked = contracts.Count, chargesCreated = created.Count, charges = created });
+        }).RequireAuthorization(p => p.RequireRole("Administrator", "Manager"));
+
         group.MapGet("/dashboard", async (RentManagerDbContext db, CancellationToken ct) =>
         {
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -207,7 +247,7 @@ public sealed record ReceiptInput(Guid ContractId, string ReceiptNumber, DateOnl
 public sealed record ReceiptDto(Guid Id, string ReceiptNumber, Guid ContractId, string ContractNumber,
     DateOnly ReceiptDate, decimal Amount, string PaymentMethod, string? ReferenceNumber);
 
-public sealed record ContractStatusInput(string Status);
+public sealed record ContractStatusInput(string Status);\npublic sealed record MonthlyChargeGenerationInput(int Year, int Month);
 public sealed record InvoiceInput(string InvoiceNumber, Guid ContractId, Guid? RentChargeId,
     DateOnly InvoiceDate, DateOnly DueDate, decimal Subtotal, decimal TaxAmount);
 public sealed record InvoiceDto(Guid Id, string InvoiceNumber, Guid ContractId, string ContractNumber,
