@@ -111,6 +111,7 @@ if (!string.IsNullOrWhiteSpace(connectionString))
 {
     app.MapMasterDataEndpoints();
     app.MapRentalEndpoints();
+    app.MapOperationsEndpoints();
 }
 
 app.MapGet("/health", async (IServiceProvider services, CancellationToken cancellationToken) =>
