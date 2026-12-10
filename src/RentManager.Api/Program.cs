@@ -109,6 +109,39 @@ app.UseAuthorization();
 
 if (!string.IsNullOrWhiteSpace(connectionString))
 {
+    app.Use(async (context, next) =>
+    {
+        await next();
+        if (context.Request.Path.StartsWithSegments("/api") &&
+            !HttpMethods.IsGet(context.Request.Method) &&
+            !HttpMethods.IsHead(context.Request.Method))
+        {
+            try
+            {
+                await using var scope = app.Services.CreateAsyncScope();
+                var auditDb = scope.ServiceProvider.GetRequiredService<RentManagerDbContext>();
+                var userIdValue = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+                Guid? userId = Guid.TryParse(userIdValue, out var parsedUserId) ? parsedUserId : null;
+                auditDb.AuditLogs.Add(new AuditLog
+                {
+                    UserId = userId,
+                    UserEmail = context.User.FindFirstValue("email"),
+                    HttpMethod = context.Request.Method,
+                    RequestPath = context.Request.Path.Value ?? "/",
+                    ResponseStatusCode = context.Response.StatusCode
+                });
+                await auditDb.SaveChangesAsync();
+            }
+            catch (Exception exception)
+            {
+                app.Logger.LogError(exception, "Unable to persist API audit event.");
+            }
+        }
+    });
+}
+
+if (!string.IsNullOrWhiteSpace(connectionString))
+{
     app.MapMasterDataEndpoints();
     app.MapRentalEndpoints();
     app.MapOperationsEndpoints();
