@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using RentManager.Api.Contracts;
 using RentManager.Api.Data;
+using RentManager.Api.Endpoints;
 using RentManager.Api.Models;
 using RentManager.Api.Security;
 
@@ -105,6 +106,11 @@ app.UseHttpsRedirection();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+
+if (!string.IsNullOrWhiteSpace(connectionString))
+{
+    app.MapMasterDataEndpoints();
+}
 
 app.MapGet("/health", async (IServiceProvider services, CancellationToken cancellationToken) =>
 {
