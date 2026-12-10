@@ -91,6 +91,11 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
+if (!string.IsNullOrWhiteSpace(connectionString))
+{
+    await DatabaseInitializer.InitializeAsync(app.Services, app.Configuration);
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
