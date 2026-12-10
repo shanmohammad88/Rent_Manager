@@ -39,7 +39,7 @@ For a local SQL Server instance, use its actual instance name and an appropriate
 Install the EF Core command-line tool once:
 
 ```powershell
-dotnet tool install --global dotnet-ef --version 10.0.4
+dotnet tool install --global dotnet-ef --version 10.0.16
 ```
 
 With `ConnectionStrings__RentManager` set in the same PowerShell session, run these commands from the repository root:
