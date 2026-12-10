@@ -247,7 +247,8 @@ public sealed record ReceiptInput(Guid ContractId, string ReceiptNumber, DateOnl
 public sealed record ReceiptDto(Guid Id, string ReceiptNumber, Guid ContractId, string ContractNumber,
     DateOnly ReceiptDate, decimal Amount, string PaymentMethod, string? ReferenceNumber);
 
-public sealed record ContractStatusInput(string Status);\npublic sealed record MonthlyChargeGenerationInput(int Year, int Month);
+public sealed record ContractStatusInput(string Status);
+public sealed record MonthlyChargeGenerationInput(int Year, int Month);
 public sealed record InvoiceInput(string InvoiceNumber, Guid ContractId, Guid? RentChargeId,
     DateOnly InvoiceDate, DateOnly DueDate, decimal Subtotal, decimal TaxAmount);
 public sealed record InvoiceDto(Guid Id, string InvoiceNumber, Guid ContractId, string ContractNumber,
