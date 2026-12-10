@@ -15,6 +15,12 @@ public static class DatabaseInitializer
     {
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<RentManagerDbContext>();
+        if (!db.Database.GetMigrations().Any())
+        {
+            throw new InvalidOperationException(
+                "No EF Core migrations were found. Create the InitialIdentitySchema migration before starting the API.");
+        }
+
         var pendingMigrations = await db.Database.GetPendingMigrationsAsync(cancellationToken);
         if (pendingMigrations.Any())
         {
