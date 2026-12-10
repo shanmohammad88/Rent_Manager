@@ -110,6 +110,7 @@ app.UseAuthorization();
 if (!string.IsNullOrWhiteSpace(connectionString))
 {
     app.MapMasterDataEndpoints();
+    app.MapRentalEndpoints();
 }
 
 app.MapGet("/health", async (IServiceProvider services, CancellationToken cancellationToken) =>
