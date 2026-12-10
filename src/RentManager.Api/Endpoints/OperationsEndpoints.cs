@@ -183,6 +183,15 @@ public static class OperationsEndpoints
                 vacantUnits = Math.Max(0, total - occupied), occupancyPercent = total == 0 ? 0m : decimal.Round(occupied * 100m / total, 2) });
         });
 
+        group.MapGet("/audit-logs", async (int? take, RentManagerDbContext db, CancellationToken ct) =>
+        {
+            var limit = Math.Clamp(take ?? 100, 1, 500);
+            return Results.Ok(await db.AuditLogs.AsNoTracking()
+                .OrderByDescending(x => x.OccurredAtUtc).Take(limit)
+                .Select(x => new { x.Id, x.UserId, x.UserEmail, x.HttpMethod,
+                    x.RequestPath, x.ResponseStatusCode, x.OccurredAtUtc }).ToListAsync(ct));
+        }).RequireAuthorization(p => p.RequireRole("Administrator"));
+
         return app;
     }
 }
