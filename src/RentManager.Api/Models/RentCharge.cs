@@ -6,7 +6,8 @@ public sealed class RentCharge
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid ContractId { get; set; }
     public RentalContract? Contract { get; set; }
-    public string ChargeNumber { get; set; } = string.Empty;\n    public string? BillingPeriod { get; set; }
+    public string ChargeNumber { get; set; } = string.Empty;
+    public string? BillingPeriod { get; set; }
     public DateOnly ChargeDate { get; set; }
     public DateOnly DueDate { get; set; }
     public string Description { get; set; } = "Monthly rent";
