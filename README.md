@@ -1,6 +1,6 @@
-# Rent Manager (rebuild)
+# Rent Manager
 
-A fresh multi-computer rental management system built with .NET 10.
+A new multi-computer rental management system built from a clean .NET 10 solution.
 
 ## Architecture
 - **Desktop client:** WPF on .NET 10 for Windows PCs.
@@ -18,7 +18,29 @@ A fresh multi-computer rental management system built with .NET 10.
 - Visual Studio 2026 or a compatible .NET 10 SDK environment
 - SQL Server 2022 or a supported SQL Server edition
 
-## Current status
-This branch starts the clean rebuild. The existing WinForms application remains on `master` as a reference; it is not used by the new solution. The new database will be created through versioned EF Core migrations in a later step.
+## Current implementation
+- API health endpoint checks both API availability and SQL Server connectivity.
+- Desktop client accepts the office API address and tests the server connection.
+- The API reads its database connection string from configuration. Do not commit real passwords or production secrets.
+- No old application code or database records are part of this project.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the deployment plan.
+## Configure the office API
+Set the connection string on the server using an environment variable (PowerShell example):
+
+```powershell
+$env:ConnectionStrings__RentManager = "Server=YOUR_SQL_SERVER;Database=RentManager;User Id=YOUR_APP_USER;Password=YOUR_SECRET;Encrypt=True;TrustServerCertificate=False"
+dotnet run --project src/RentManager.Api
+```
+
+For a production installation, store secrets securely, use a trusted TLS certificate, and run the API as a managed Windows service or behind IIS. Use a dedicated SQL login with only the permissions the application needs.
+
+## Configure each desktop client
+Edit `src/RentManager.Desktop/appsettings.json` before publishing or installing the client. Set `Api:BaseUrl` to the HTTPS address of the office API server.
+
+## Build
+```powershell
+dotnet restore RentManager.sln
+dotnet build RentManager.sln --configuration Release
+```
+
+The project is being built in small, testable stages. Authentication, database migrations, rental modules and the installer are not implemented yet.
