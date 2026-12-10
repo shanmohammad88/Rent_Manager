@@ -1,10 +1,21 @@
 <Window x:Class="RentManager.Desktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Rent Manager" Height="520" Width="900"
-        MinHeight="420" MinWidth="720"
+        Title="Rent Manager" Height="560" Width="940"
+        MinHeight="460" MinWidth="760"
         WindowStartupLocation="CenterScreen"
         Background="#F4F6F9">
+    <Window.Resources>
+        <SolidColorBrush x:Key="BrandBrush" Color="#17324D" />
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="#1769AA" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Padding" Value="18,10" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+    </Window.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="64" />
@@ -20,26 +31,49 @@
                            HorizontalAlignment="Right" />
             </DockPanel>
         </Border>
-        <StackPanel Grid.Row="1" VerticalAlignment="Center"
-                    HorizontalAlignment="Center" Width="520">
-            <TextBlock Text="Your rental operations, in one place."
-                       FontSize="26" FontWeight="SemiBold"
-                       Foreground="#172B3A" TextAlignment="Center"
-                       Margin="0,0,0,12" />
-            <TextBlock Text="The new desktop client foundation is ready. The next step is connecting it securely to the office API and building the sign-in and property screens."
-                       FontSize="14" Foreground="#526273"
-                       TextWrapping="Wrap" TextAlignment="Center"
-                       Margin="12,0,12,24" />
-            <Border Background="White" CornerRadius="8" Padding="16"
-                    BorderBrush="#DFE5EC" BorderThickness="1">
-                <StackPanel>
-                    <TextBlock Text="Connection status" FontWeight="SemiBold"
-                               Foreground="#172B3A" />
-                    <TextBlock Text="Not configured — API connection will be added in the next step."
-                               Foreground="#526273" Margin="0,6,0,0"
-                               TextWrapping="Wrap" />
-                </StackPanel>
-            </Border>
-        </StackPanel>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel VerticalAlignment="Center"
+                        HorizontalAlignment="Center" Width="560"
+                        Margin="24">
+                <TextBlock Text="Central rental management"
+                           FontSize="27" FontWeight="SemiBold"
+                           Foreground="#172B3A" TextAlignment="Center"
+                           Margin="0,0,0,10" />
+                <TextBlock Text="This computer connects to the office application server. The server manages the database; desktop computers do not connect to SQL Server directly."
+                           FontSize="14" Foreground="#526273"
+                           TextWrapping="Wrap" TextAlignment="Center"
+                           Margin="12,0,12,28" />
+                <Border Background="White" CornerRadius="8" Padding="20"
+                        BorderBrush="#DFE5EC" BorderThickness="1">
+                    <StackPanel>
+                        <TextBlock Text="SERVER CONNECTION" FontSize="12"
+                                   FontWeight="Bold" Foreground="#526273"
+                                   Margin="0,0,0,8" />
+                        <TextBlock Text="API address" Foreground="#172B3A"
+                                   FontWeight="SemiBold" />
+                        <TextBox x:Name="ApiAddressTextBox" Height="36"
+                                 Padding="8,6" Margin="0,6,0,14"
+                                 FontSize="14" />
+                        <Button x:Name="TestConnectionButton"
+                                Content="Test server connection"
+                                HorizontalAlignment="Left"
+                                Click="TestConnectionButton_Click" />
+                        <TextBlock x:Name="ConnectionStatusText"
+                                   Text="Not tested yet"
+                                   Foreground="#526273"
+                                   Margin="0,16,0,4"
+                                   FontWeight="SemiBold" />
+                        <TextBlock x:Name="ConnectionDetailsText"
+                                   Text="Enter the API address used by your office server."
+                                   Foreground="#526273"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="Next modules: secure sign-in, properties, units, tenants, rental agreements and payments."
+                           Foreground="#526273" FontSize="13"
+                           TextAlignment="Center" TextWrapping="Wrap"
+                           Margin="12,22,12,0" />
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </Window>
