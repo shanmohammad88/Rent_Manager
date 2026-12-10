@@ -9,7 +9,14 @@ A new multi-computer rental management system built from a clean .NET 10 solutio
 - **Database:** SQL Server on the office server. Desktop clients never connect directly to SQL Server.
 - **Network:** HTTPS from each desktop to the API. For offsite access, use a private VPN. Do not expose SQL Server to the public internet.
 
+## Required application modules
+
+The complete required menu and delivery plan are recorded in [docs/FEATURE-SCOPE.md](docs/FEATURE-SCOPE.md). It includes every visible module from the supplied reference screenshots: File, Rental, Transaction, Maintenance, Inquiry and Reports.
+
 ## Implemented in this branch
+
+- Initial master-data entities and SQL model configuration for Owners, Buildings, Rental Units, Lessees and Chart of Accounts.
+- Unique codes and parent/child relationships are configured for the initial master-data schema.
 
 - API health endpoint checks SQL Server connectivity.
 - Desktop client can test the office API connection.
@@ -117,7 +124,7 @@ Open the desktop app, test the server connection, then sign in with the administ
 - Use VPN for remote access; do not publish SQL Server to the internet.
 - Keep daily database backups on separate storage and test restores.
 - Create named user accounts for staff and assign the least-privilege role.
-- The current desktop authentication screen verifies login but is not yet a full rental-management workspace. Property, unit, tenant, agreement, payment, expense, receipt, reporting, user-management UI, and installer packaging are future implementation stages.
+- The current desktop authentication screen verifies login but is not yet a full rental-management workspace. Master-data API endpoints and desktop screens, rental agreements, rent schedules, payments, invoices, utility billing, maintenance workflows, inquiry screens, reports, user-management UI, and installer packaging are still future implementation stages. The domain entities are not usable by staff until migrations, API operations and screens are implemented and tested.
 
 ## Branch safety
 
