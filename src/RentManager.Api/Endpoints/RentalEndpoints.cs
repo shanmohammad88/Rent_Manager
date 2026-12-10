@@ -127,6 +127,67 @@ public static class RentalEndpoints
                 overdueRent = overdue, receiptsThisMonth = collected });
         });
 
+
+        group.MapPatch("/contracts/{id:guid}/status", async (Guid id, ContractStatusInput input,
+            RentManagerDbContext db, CancellationToken ct) =>
+        {
+            if (!new[] { "Active", "Terminated", "Expired" }.Contains(input.Status))
+                return Results.BadRequest(new { message = "Status must be Active, Terminated or Expired." });
+            var contract = await db.RentalContracts.FirstOrDefaultAsync(x => x.Id == id, ct);
+            if (contract is null) return Results.NotFound();
+            if (contract.Status == "Terminated" || contract.Status == "Expired")
+                return Results.Conflict(new { message = "A terminated or expired contract cannot be reactivated." });
+            if (input.Status == "Active")
+            {
+                var conflict = await db.RentalContracts.AnyAsync(x => x.Id != id && x.UnitId == contract.UnitId &&
+                    x.Status == "Active" && x.StartDate <= contract.EndDate && x.EndDate >= contract.StartDate, ct);
+                if (conflict) return Results.Conflict(new { message = "Another active contract overlaps this unit and period." });
+            }
+            contract.Status = input.Status;
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(new { contract.Id, contract.ContractNumber, contract.Status });
+        }).RequireAuthorization(p => p.RequireRole("Administrator", "Manager"));
+
+        group.MapGet("/invoices", async (RentManagerDbContext db, CancellationToken ct) =>
+            Results.Ok(await db.RentalInvoices.AsNoTracking().Include(x => x.Contract)
+                .OrderByDescending(x => x.InvoiceDate).Select(x => new InvoiceDto(x.Id, x.InvoiceNumber,
+                    x.ContractId, x.Contract!.ContractNumber, x.RentChargeId, x.InvoiceDate, x.DueDate,
+                    x.Subtotal, x.TaxAmount, x.TotalAmount, x.Status)).ToListAsync(ct)));
+
+        group.MapPost("/invoices", async (InvoiceInput input, RentManagerDbContext db, CancellationToken ct) =>
+        {
+            if (string.IsNullOrWhiteSpace(input.InvoiceNumber) || input.ContractId == Guid.Empty ||
+                input.Subtotal < 0 || input.TaxAmount < 0 || input.DueDate < input.InvoiceDate ||
+                input.Subtotal + input.TaxAmount <= 0)
+                return Results.BadRequest(new { message = "Enter invoice number, contract, valid dates and positive invoice total." });
+            if (await db.RentalInvoices.AnyAsync(x => x.InvoiceNumber == input.InvoiceNumber.Trim(), ct))
+                return Results.Conflict(new { message = "Invoice number already exists." });
+            if (!await db.RentalContracts.AnyAsync(x => x.Id == input.ContractId, ct))
+                return Results.BadRequest(new { message = "Contract not found." });
+            if (input.RentChargeId is not null && !await db.RentCharges.AnyAsync(x =>
+                x.Id == input.RentChargeId && x.ContractId == input.ContractId, ct))
+                return Results.BadRequest(new { message = "The selected charge does not belong to this contract." });
+            var invoice = new RentalInvoice { InvoiceNumber = input.InvoiceNumber.Trim(),
+                ContractId = input.ContractId, RentChargeId = input.RentChargeId, InvoiceDate = input.InvoiceDate,
+                DueDate = input.DueDate, Subtotal = input.Subtotal, TaxAmount = input.TaxAmount,
+                TotalAmount = input.Subtotal + input.TaxAmount, Status = "Issued" };
+            db.RentalInvoices.Add(invoice);
+            await db.SaveChangesAsync(ct);
+            return Results.Created($"/api/rental/invoices/{invoice.Id}",
+                new { invoice.Id, invoice.InvoiceNumber, invoice.TotalAmount, invoice.Status });
+        }).RequireAuthorization(p => p.RequireRole("Administrator", "Manager"));
+
+        group.MapPatch("/invoices/{id:guid}/void", async (Guid id, RentManagerDbContext db, CancellationToken ct) =>
+        {
+            var invoice = await db.RentalInvoices.FirstOrDefaultAsync(x => x.Id == id, ct);
+            if (invoice is null) return Results.NotFound();
+            if (invoice.Status != "Issued")
+                return Results.Conflict(new { message = "Only an issued invoice can be voided." });
+            invoice.Status = "Void";
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(new { invoice.Id, invoice.InvoiceNumber, invoice.Status });
+        }).RequireAuthorization(p => p.RequireRole("Administrator", "Manager"));
+
         return app;
     }
 }
@@ -145,3 +206,10 @@ public sealed record ReceiptInput(Guid ContractId, string ReceiptNumber, DateOnl
     decimal Amount, string PaymentMethod, string? ReferenceNumber, string? Notes);
 public sealed record ReceiptDto(Guid Id, string ReceiptNumber, Guid ContractId, string ContractNumber,
     DateOnly ReceiptDate, decimal Amount, string PaymentMethod, string? ReferenceNumber);
+
+public sealed record ContractStatusInput(string Status);
+public sealed record InvoiceInput(string InvoiceNumber, Guid ContractId, Guid? RentChargeId,
+    DateOnly InvoiceDate, DateOnly DueDate, decimal Subtotal, decimal TaxAmount);
+public sealed record InvoiceDto(Guid Id, string InvoiceNumber, Guid ContractId, string ContractNumber,
+    Guid? RentChargeId, DateOnly InvoiceDate, DateOnly DueDate, decimal Subtotal,
+    decimal TaxAmount, decimal TotalAmount, string Status);
