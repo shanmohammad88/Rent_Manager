@@ -47,7 +47,7 @@ public partial class MainWindow : Window
     private bool TryGetApiBaseUri(out Uri baseUri)
     {
         if (Uri.TryCreate(ApiAddressTextBox.Text.Trim(), UriKind.Absolute, out var parsed)
-            && (parsed.Scheme == Uri.UriSchemeHttps || parsed.Scheme == Uri.UriSchemeHttp))
+            && parsed.Scheme == Uri.UriSchemeHttps)
         {
             baseUri = new Uri(parsed.ToString().TrimEnd('/') + "/");
             return true;
@@ -62,7 +62,7 @@ public partial class MainWindow : Window
         if (!TryGetApiBaseUri(out var baseUri))
         {
             ConnectionStatusText.Text = "Invalid API address";
-            ConnectionDetailsText.Text = "Enter a complete address, for example https://rent-server:7001.";
+            ConnectionDetailsText.Text = "Enter the HTTPS address of the office server, for example https://rent-server:7001.";
             return;
         }
 
