@@ -1,0 +1,24 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RentManager.Api", "src\RentManager.Api\RentManager.Api.csproj", "{5D4C2A21-9F5C-4E43-A3B0-DA5E5B54B601}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RentManager.Desktop", "src\RentManager.Desktop\RentManager.Desktop.csproj", "{B6B23D85-7D6B-43EA-9A1C-3F7E43B6F202}"
+EndProject
+Global
+    GlobalSection(SolutionConfigurationPlatforms) = preSolution
+        Debug|Any CPU = Debug|Any CPU
+        Release|Any CPU = Release|Any CPU
+    EndGlobalSection
+    GlobalSection(ProjectConfigurationPlatforms) = postSolution
+        {5D4C2A21-9F5C-4E43-A3B0-DA5E5B54B601}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {5D4C2A21-9F5C-4E43-A3B0-DA5E5B54B601}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {5D4C2A21-9F5C-4E43-A3B0-DA5E5B54B601}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {5D4C2A21-9F5C-4E43-A3B0-DA5E5B54B601}.Release|Any CPU.Build.0 = Release|Any CPU
+        {B6B23D85-7D6B-43EA-9A1C-3F7E43B6F202}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {B6B23D85-7D6B-43EA-9A1C-3F7E43B6F202}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {B6B23D85-7D6B-43EA-9A1C-3F7E43B6F202}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {B6B23D85-7D6B-43EA-9A1C-3F7E43B6F202}.Release|Any CPU.Build.0 = Release|Any CPU
+    EndGlobalSection
+EndGlobal
